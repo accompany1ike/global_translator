@@ -1,0 +1,48 @@
+{
+  "name": "translithub",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "prisma generate && next build",
+    "start": "next start",
+    "lint": "next lint",
+    "postinstall": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:push": "prisma db push",
+    "db:studio": "prisma studio"
+  },
+  "dependencies": {
+    "@auth/core": "^0.37.4",
+    "@octokit/auth-app": "^7.1.5",
+    "@octokit/rest": "^21.1.1",
+    "@octokit/webhooks": "^13.7.5",
+    "@prisma/client": "^6.8.2",
+    "@tailwindcss/postcss": "^4.3.0",
+    "clsx": "^2.1.1",
+    "franc-min": "^6.2.0",
+    "inngest": "^3.35.1",
+    "lucide-react": "^1.16.0",
+    "mdast-util-to-string": "^4.0.0",
+    "next": "^15.3.3",
+    "next-auth": "^5.0.0-beta.28",
+    "postcss": "^8.5.15",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "remark": "^15.0.1",
+    "remark-parse": "^11.0.0",
+    "remark-stringify": "^11.0.0",
+    "resend": "^4.5.1",
+    "tailwindcss": "^4.3.0",
+    "unified": "^11.0.5",
+    "yaml": "^2.8.0",
+    "zod": "^3.25.42"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.21",
+    "@types/react": "^19.1.4",
+    "@types/react-dom": "^19.1.5",
+    "prisma": "^6.8.2",
+    "typescript": "^5.8.3"
+  }
+}

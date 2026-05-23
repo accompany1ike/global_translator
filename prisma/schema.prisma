@@ -1,0 +1,156 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserPlan {
+  free
+  pro
+}
+
+enum UserRole {
+  user
+  admin
+}
+
+enum RepositoryStatus {
+  pending_confirm
+  active
+  syncing
+  error
+  suspended
+}
+
+enum SyncJobStatus {
+  pending
+  running
+  success
+  failed
+}
+
+enum AccountType {
+  User
+  Organization
+}
+
+model User {
+  id                        String   @id @default(cuid())
+  githubId                  Int      @unique
+  githubLogin               String
+  email                     String?
+  avatarUrl                 String?
+  plan                      UserPlan @default(free)
+  role                      UserRole @default(user)
+  openrouterApiKeyEncrypted String?  @db.LongText
+  openrouterModel           String   @default("openai/gpt-4o-mini")
+  notifyEmail               Boolean  @default(true)
+  createdAt                 DateTime @default(now())
+  updatedAt                 DateTime @updatedAt
+
+  installations Installation[]
+  repositories  Repository[]
+
+  @@map("users")
+}
+
+model Installation {
+  id                   String      @id @default(cuid())
+  githubInstallationId Int         @unique
+  userId               String
+  accountType          AccountType
+  accountLogin         String
+  accountId            Int
+  createdAt            DateTime    @default(now())
+  updatedAt            DateTime    @updatedAt
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  repositories Repository[]
+
+  @@index([userId])
+  @@map("installations")
+}
+
+model Repository {
+  id                   String           @id @default(cuid())
+  userId               String
+  installationId       String
+  githubRepoId         Int
+  fullName             String
+  githubInstallationId Int
+  baselineLanguage     String?
+  baselineFilePath     String           @default("README.zh-CN.md")
+  targetLanguages      Json             @default("[]")
+  openrouterModel      String?
+  configYaml           String?          @db.LongText
+  status               RepositoryStatus @default(pending_confirm)
+  confirmedAt          DateTime?
+  lastSyncedAt         DateTime?
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+
+  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  installation      Installation       @relation(fields: [installationId], references: [id], onDelete: Cascade)
+  translationBlocks TranslationBlock[]
+  syncJobs          SyncJob[]
+
+  @@unique([githubRepoId, githubInstallationId])
+  @@index([userId])
+  @@index([status])
+  @@map("repositories")
+}
+
+model TranslationBlock {
+  id                String   @id @default(cuid())
+  repositoryId      String
+  branch            String
+  blockId           String
+  sourceHash        String
+  targetLang        String
+  translatedContent String   @db.LongText
+  expiresAt         DateTime
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  repository Repository @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+
+  @@unique([repositoryId, branch, blockId, targetLang])
+  @@index([repositoryId, branch])
+  @@index([expiresAt])
+  @@map("translation_blocks")
+}
+
+model SyncJob {
+  id               String        @id @default(cuid())
+  repositoryId     String
+  branch           String
+  commitSha        String
+  triggerEvent     String
+  status           SyncJobStatus @default(pending)
+  blocksTranslated Int           @default(0)
+  blocksSkipped    Int           @default(0)
+  blocksFailed     Int           @default(0)
+  errorMessage     String?       @db.LongText
+  startedAt        DateTime?
+  completedAt      DateTime?
+  createdAt        DateTime      @default(now())
+
+  repository Repository @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+
+  @@unique([repositoryId, branch, commitSha])
+  @@index([repositoryId, status])
+  @@map("sync_jobs")
+}
+
+model WebhookDelivery {
+  id         String   @id @default(cuid())
+  deliveryId String   @unique
+  event      String
+  processed  Boolean  @default(true)
+  createdAt  DateTime @default(now())
+
+  @@map("webhook_deliveries")
+}
